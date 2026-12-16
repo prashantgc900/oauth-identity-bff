@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="OAuthAndIdentity/OAuthAndIdentity.csproj" />
+  <Project Path="OAuthIdentity.Tests/OAuthIdentity.Tests.csproj" />
+</Solution>

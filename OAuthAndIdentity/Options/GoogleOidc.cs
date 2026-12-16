@@ -1,0 +1,9 @@
+﻿namespace OAuthAndIdentity.Options
+{
+    public class GoogleOidc
+    {
+        public string ClientId { get; set; } = string.Empty;
+        public string ClientSecret { get; set; } = string.Empty;
+        public string Authority { get; set; } = string.Empty;
+    }
+}

@@ -1,0 +1,6 @@
+@OAuthAndIdentity_HostAddress = http://localhost:5058
+
+GET {{OAuthAndIdentity_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,644 @@
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using OAuthAndIdentity.Dtos.Request;
+using OAuthIdentity.Tests.Fakes;
+using OAuthIdentity.Tests.Fixtures;
+using OAuthIdentity.Tests.TestData;
+using System.Net;
+using System.Net.Http.Json;
+using System.Web;
+
+namespace OAuthIdentity.Tests.IntegrationTesting
+{
+    public class AuthControllerIntegrationTesting(CustomWebFactory factory) : IClassFixture<CustomWebFactory>
+    {
+        private readonly HttpClient client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
+        
+        [Fact]
+        public async Task GetUserClaims_UnAuthorizedUser_Returns401UnAuthorized()
+        {
+            // Arrange
+
+            // Act
+            var response = await client.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task RegisterUser_ValidRegisterRequest_Returns200()
+        {
+            // Arrange
+            var email = $"{Guid.NewGuid():N}@test.com";
+
+            var request = new RegisterUserRequest
+            {
+                FirstName = "Test",
+                LastName = "Test",
+                Email = email,
+                Password = "Test@12345;"
+            };
+
+            // Act
+            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var fakEmailService = factory.Services.GetRequiredService<FakeEmailService>();
+            var emailModel = fakEmailService.Sent.Last(e => e.Recipients.Contains(email));
+            Assert.Equal("Confirm your email", emailModel.Subject);
+            Assert.Contains("/api/auth/confirm-email", emailModel.Body);
+        }
+
+        [Theory]
+        [ClassData(typeof(InvalidRegisterRequestClass))]
+        public async Task RegisterUser_InValidRegisterRequest_Returns400(RegisterUserRequest request)
+        {
+            // Arrange
+
+            // Act
+            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task LoginUser_EmailNotConfirmed_Returns401()
+        {
+            // Arrange - RegisterUser
+            var email = $"{Guid.NewGuid():N}@test.com";
+            var password = "Test@12345;";
+
+            var request = new RegisterUserRequest
+            {
+                FirstName = "Test",
+                LastName = "Test",
+                Email = email,
+                Password = password
+            };
+
+            // Act - RegisterUser
+            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+
+            // Assert - RegisterUser
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            // Arrange - LoginUser
+            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            {
+                Email = email,
+                Password = password
+            }, TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, loginResponse.StatusCode);
+            var responseBody = await loginResponse.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
+            Assert.NotNull(responseBody);
+            Assert.Equal("Email is not confirmed", responseBody.Detail);
+        }
+
+        [Fact]
+        public async Task LoginUser_ValidLoginRequest_Returns200()
+        {
+            // Arrange - RegisterUser
+            var email = $"{Guid.NewGuid():N}@test.com";
+            var password = "Test@12345;";
+
+            var request = new RegisterUserRequest
+            {
+                FirstName = "Test",
+                LastName = "Test",
+                Email = email,
+                Password = password
+            };
+
+            // Act - RegisterUser
+            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+
+            // Assert - RegisterUser
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var emailService = factory.Services.GetRequiredService<FakeEmailService>();
+            var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
+            Assert.Equal("Confirm your email", emailResponse.Subject);
+            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+
+            // Arrange - Confirm Email
+            var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
+            Assert.True(urlStart >= 0);
+            var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+
+            // Act - Confirm Email
+            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
+
+            // Arrange - LoginUser
+            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            {
+                Email = email,
+                Password = password
+            }, TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        }
+
+        [Fact]
+        public async Task LoginUser_ConfirmedUserInvalidPassword_Returns401()
+        {
+            // Arrange - RegisterUser
+            var email = $"{Guid.NewGuid():N}@test.com";
+            var password = "Test@12345;";
+
+            var request = new RegisterUserRequest
+            {
+                FirstName = "Test",
+                LastName = "Test",
+                Email = email,
+                Password = password
+            };
+
+            // Act - RegisterUser
+            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+
+            // Assert - RegisterUser
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var emailService = factory.Services.GetRequiredService<FakeEmailService>();
+            var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
+            Assert.Equal("Confirm your email", emailResponse.Subject);
+            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+
+            // Arrange - Confirm Email
+            var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
+            Assert.True(urlStart >= 0);
+            var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+
+            // Act - Confirm Email
+            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
+
+            // Arrange - LoginUser
+            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            {
+                Email = email,
+                Password = "NewPassword@123"
+            }, TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, loginResponse.StatusCode);
+            var problemDetails = await loginResponse.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
+            Assert.NotNull(problemDetails);
+            Assert.Equal("Invalid login credentials", problemDetails.Detail);
+        }
+
+        [Fact]
+        public async Task LoginUser_ConfirmedUserInvalidPasswordMultipleAttempt_LocksUser()
+        {
+            // Arrange - RegisterUser
+            var email = $"{Guid.NewGuid():N}@test.com";
+            var password = "Test@12345;";
+
+            var request = new RegisterUserRequest
+            {
+                FirstName = "Test",
+                LastName = "Test",
+                Email = email,
+                Password = password
+            };
+
+            // Act - RegisterUser
+            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+
+            // Assert - RegisterUser
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var emailService = factory.Services.GetRequiredService<FakeEmailService>();
+            var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
+            Assert.Equal("Confirm your email", emailResponse.Subject);
+            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+
+            // Arrange - Confirm Email
+            var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
+            Assert.True(urlStart >= 0);
+            var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+
+            // Act - Confirm Email
+            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
+
+            // Arrange - LoginUser
+            for (int i = 0; i<5; i++)
+            {
+                await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+                {
+                    Email = email,
+                    Password = "NewPassword@123"
+                }, TestContext.Current.CancellationToken);
+            }
+            
+            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            {
+                Email = email,
+                Password = password
+            }, TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, loginResponse.StatusCode);
+            var problemDetails = await loginResponse.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
+            Assert.NotNull(problemDetails);
+            Assert.Equal("User is locked", problemDetails.Detail);
+        }
+
+        [Fact]
+        public async Task GetUserClaims_ValidUser_Returns200WithUserClaims()
+        {
+            // Arrange - RegisterUser
+            var email = $"{Guid.NewGuid():N}@test.com";
+            var password = "Test@12345;";
+
+            var request = new RegisterUserRequest
+            {
+                FirstName = "Test",
+                LastName = "Test",
+                Email = email,
+                Password = password
+            };
+
+            // Act - RegisterUser
+            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+
+            // Assert - RegisterUser
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var emailService = factory.Services.GetRequiredService<FakeEmailService>();
+            var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
+            Assert.Equal("Confirm your email", emailResponse.Subject);
+            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+
+            // Arrange - Confirm Email
+            var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
+            Assert.True(urlStart >= 0);
+            var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+
+            // Act - Confirm Email
+            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
+
+            // Arrange - LoginUser
+            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            {
+                Email = email,
+                Password = password
+            }, TestContext.Current.CancellationToken);
+
+            // Assert - LoginUser
+            Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+
+            // Arrange - UserClaims
+            var userClaimsResponse = await client.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
+
+            // Assert - UserClaims
+            Assert.Equal(HttpStatusCode.OK, userClaimsResponse.StatusCode);
+        }
+
+        [Fact]
+        public async Task ForgotPassword_InvalidEmail_Returns200()
+        {
+            // Arrange
+            var email = "test@gmail.com";
+            var request = new ForgotPasswordRequest
+            {
+                Email = email
+            };
+
+            // Act
+            var response = await client.PostAsJsonAsync("/api/auth/forgot-password", request, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var fakeEmailService = factory.Services.GetRequiredService<FakeEmailService>();
+            Assert.DoesNotContain(fakeEmailService.Sent, e => e.Recipients.Contains(email) && e.Subject == "Reset Your Password");
+        }
+
+        [Fact]
+        public async Task ForgotPassword_ValidEmail_Returns200()
+        {
+            // Arrange - RegisterUser
+            var email = $"{Guid.NewGuid():N}@test.com";
+            var password = "Test@12345;";
+
+            var request = new RegisterUserRequest
+            {
+                FirstName = "Test",
+                LastName = "Test",
+                Email = email,
+                Password = password
+            };
+
+            // Act - RegisterUser
+            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+
+            // Assert - RegisterUser
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var emailService = factory.Services.GetRequiredService<FakeEmailService>();
+            var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
+            Assert.Equal("Confirm your email", emailResponse.Subject);
+            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+
+            // Arrange - Confirm Email
+            var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
+            Assert.True(urlStart >= 0);
+            var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+
+            // Act - Confirm Email
+            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
+
+            // Arrange
+            var forgotPasswordRequest = new ForgotPasswordRequest
+            {
+                Email = email
+            };
+
+            // Act
+            var forgotPasswordResponse = await client.PostAsJsonAsync("/api/auth/forgot-password", forgotPasswordRequest, TestContext.Current.CancellationToken);
+
+            var fakeEmailService = factory.Services.GetRequiredService<FakeEmailService>();
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, forgotPasswordResponse.StatusCode);
+            Assert.Contains(fakeEmailService.Sent, e => e.Recipients.Contains(email) && e.Subject == "Reset Your Password" && e.Body.Contains("Click on following link to reset your password"));
+        }
+
+        [Fact]
+        public async Task ResetPassword_ValidRequest_ResetsPassword()
+        {
+            // Arrange - RegisterUser
+            var email = $"{Guid.NewGuid():N}@test.com";
+            var password = "Test@12345;";
+
+            var request = new RegisterUserRequest
+            {
+                FirstName = "Test",
+                LastName = "Test",
+                Email = email,
+                Password = password
+            };
+
+            // Act - RegisterUser
+            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+
+            // Assert - RegisterUser
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var emailService = factory.Services.GetRequiredService<FakeEmailService>();
+            var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
+            Assert.Equal("Confirm your email", emailResponse.Subject);
+            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+
+            // Arrange - Confirm Email
+            var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
+            Assert.True(urlStart >= 0);
+            var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+
+            // Act - Confirm Email
+            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
+
+            // Arrange - Forgot Password
+            var forgotPasswordRequest = new ForgotPasswordRequest
+            {
+                Email = email
+            };
+
+            // Act - Forgot Password
+            var forgotPasswordResponse = await client.PostAsJsonAsync("/api/auth/forgot-password", forgotPasswordRequest, TestContext.Current.CancellationToken);
+
+            var fakeEmailService = factory.Services.GetRequiredService<FakeEmailService>();
+
+            // Assert - Forgot Password
+            Assert.Equal(HttpStatusCode.OK, forgotPasswordResponse.StatusCode);
+            Assert.Contains(fakeEmailService.Sent, e => e.Recipients.Contains(email) && e.Subject == "Reset Your Password" && e.Body.Contains("Click on following link to reset your password"));
+
+            // Arrange - Reset Password
+            var emailReceived = fakeEmailService.Sent.Last(e => e.Recipients.Contains(email) && e.Subject == "Reset Your Password");
+            var urlIndex = emailReceived.Body.IndexOf("https://", StringComparison.Ordinal);
+            Assert.True(urlIndex > 0);
+            var resetPasswordGetUrl = new Uri(emailReceived.Body[urlIndex..].Trim());
+            var queryParams = HttpUtility.ParseQueryString(resetPasswordGetUrl.Query);
+
+            var userId = queryParams["userId"];
+            var token = queryParams["token"];
+
+            Assert.False(string.IsNullOrWhiteSpace(userId));
+            Assert.False(string.IsNullOrWhiteSpace(token));
+
+            var newPassword = "NewPassword@12345";
+
+            var resetPasswordRequest = new ResetPasswordRequest
+            {
+                UserId = userId,
+                Token = token,
+                Password = newPassword
+            };
+
+            // Act - Reset Password
+            var resetResponse = await client.PostAsJsonAsync("/api/auth/reset-password", resetPasswordRequest, cancellationToken: TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, resetResponse.StatusCode);
+
+            var validLoginRequest = new LoginUserRequest
+            {
+                Email = email,
+                Password = newPassword
+            };
+
+            var validLoginResponse = await client.PostAsJsonAsync("/api/auth/login", validLoginRequest, cancellationToken: TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, validLoginResponse.StatusCode);
+
+            var inValidLoginRequest = new LoginUserRequest
+            {
+                Email = email,
+                Password = password
+            };
+
+            var inValidLoginResponse = await client.PostAsJsonAsync("/api/auth/login", inValidLoginRequest, cancellationToken: TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Unauthorized, inValidLoginResponse.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetUserClaims_AfterPasswordReset_Returns401()
+        {
+            // Arrange - RegisterUser
+            var email = $"{Guid.NewGuid():N}@test.com";
+            var password = "Test@12345;";
+
+            var request = new RegisterUserRequest
+            {
+                FirstName = "Test",
+                LastName = "Test",
+                Email = email,
+                Password = password
+            };
+
+            var newClient = factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false
+            });
+
+            // Act - RegisterUser
+            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+
+            // Assert - RegisterUser
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var emailService = factory.Services.GetRequiredService<FakeEmailService>();
+            var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
+            Assert.Equal("Confirm your email", emailResponse.Subject);
+            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+
+            // Arrange - Confirm Email
+            var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
+            Assert.True(urlStart >= 0);
+            var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+
+            // Act - Confirm Email
+            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
+
+            // Arrange - LoginUser
+            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            {
+                Email = email,
+                Password = password
+            }, TestContext.Current.CancellationToken);
+
+            // Assert - LoginUser
+            Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+
+            var newLoginResponse = await newClient.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            {
+                Email = email,
+                Password = password
+            }, TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, newLoginResponse.StatusCode);
+
+            var userClaimsResponse = await client.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, userClaimsResponse.StatusCode);
+
+            var userClaimsResponseFromNewClient = await newClient.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, userClaimsResponseFromNewClient.StatusCode);
+
+            // Arrange - Forgot Password
+            var forgotPasswordRequest = new ForgotPasswordRequest
+            {
+                Email = email
+            };
+
+            // Act - Forgot Password
+            var forgotPasswordResponse = await client.PostAsJsonAsync("/api/auth/forgot-password", forgotPasswordRequest, TestContext.Current.CancellationToken);
+
+            var fakeEmailService = factory.Services.GetRequiredService<FakeEmailService>();
+
+            // Assert - Forgot Password
+            Assert.Equal(HttpStatusCode.OK, forgotPasswordResponse.StatusCode);
+            Assert.Contains(fakeEmailService.Sent, e => e.Recipients.Contains(email) && e.Subject == "Reset Your Password" && e.Body.Contains("Click on following link to reset your password"));
+
+            // Arrange - Reset Password
+            var emailReceived = fakeEmailService.Sent.Last(e => e.Recipients.Contains(email) && e.Subject == "Reset Your Password");
+            var urlIndex = emailReceived.Body.IndexOf("https://", StringComparison.Ordinal);
+            Assert.True(urlIndex > 0);
+            var resetPasswordGetUrl = new Uri(emailReceived.Body[urlIndex..].Trim());
+            var queryParams = HttpUtility.ParseQueryString(resetPasswordGetUrl.Query);
+
+            var userId = queryParams["userId"];
+            var token = queryParams["token"];
+
+            Assert.False(string.IsNullOrWhiteSpace(userId));
+            Assert.False(string.IsNullOrWhiteSpace(token));
+
+            var newPassword = "NewPassword@12345";
+
+            var resetPasswordRequest = new ResetPasswordRequest
+            {
+                UserId = userId,
+                Token = token,
+                Password = newPassword
+            };
+
+            // Act - Reset Password
+            var resetResponse = await client.PostAsJsonAsync("/api/auth/reset-password", resetPasswordRequest, cancellationToken: TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, resetResponse.StatusCode);
+
+            var claimsResponse = await client.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Unauthorized, claimsResponse.StatusCode);
+
+            var claimsResponseFromNewClient = await newClient.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Unauthorized, claimsResponseFromNewClient.StatusCode);
+        }
+
+        [Fact]
+        public async Task LogOut_ValidSession_LogsOutAndReturns200AndMeReturns401()
+        {
+            // Arrange - RegisterUser
+            var email = $"{Guid.NewGuid():N}@test.com";
+            var password = "Test@12345;";
+
+            var request = new RegisterUserRequest
+            {
+                FirstName = "Test",
+                LastName = "Test",
+                Email = email,
+                Password = password
+            };
+
+            // Act - RegisterUser
+            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+
+            // Assert - RegisterUser
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var emailService = factory.Services.GetRequiredService<FakeEmailService>();
+            var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
+            Assert.Equal("Confirm your email", emailResponse.Subject);
+            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+
+            // Arrange - Confirm Email
+            var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
+            Assert.True(urlStart >= 0);
+            var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+
+            // Act - Confirm Email
+            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
+
+            // Arrange - LoginUser
+            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            {
+                Email = email,
+                Password = password
+            }, TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+
+            // Act - Logout
+            var logOutResponse = await client.PostAsync("/api/auth/logout", null, TestContext.Current.CancellationToken);
+
+            // Assert - Logout
+            Assert.Equal(HttpStatusCode.OK, logOutResponse.StatusCode);
+
+            var userClaimResponse = await client.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Unauthorized, userClaimResponse.StatusCode);
+        }
+
+        [Fact]
+        public async Task LogOut_UnauthorizedUser_Returns401()
+        {
+            // Act
+            var response = await client.PostAsync("/api/auth/logout", null, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+    }
+}
