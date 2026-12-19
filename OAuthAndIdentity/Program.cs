@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using OAuthAndIdentity.Data;
@@ -42,6 +43,12 @@ builder.Services.AddOptions<SmtpOptions>()
     .Validate(option => option.Port > 0, "Port is invalid")
     .ValidateOnStart();
 
+builder.Services.AddOptions<RateLimitOptions>()
+    .Bind(builder.Configuration.GetSection("RateLimit"))
+    .Validate(option => option.PermitLimit > 0, "Invalid Permit Limit")
+    .Validate(option => option.WindowSeconds > 0, "Invalid WindowSeconds")
+    .ValidateOnStart();
+
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("ModifyRolePolicy", policy =>
@@ -51,29 +58,41 @@ builder.Services.AddAuthorization(options =>
     });
 });
 
+var rateLimit = builder.Configuration.GetSection("RateLimit").Get<RateLimitOptions>() ?? throw new InvalidOperationException("RateLimit configuration is missing.");
+
 builder.Services.AddRateLimiter(options =>
 {
-    options.AddPolicy("fixed", httpContext => RateLimitPartition.GetFixedWindowLimiter(
-        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 50,
-            Window = TimeSpan.FromSeconds(10),
-            QueueLimit = 0
-        }
-        ));
+    options.AddPolicy("fixed", httpContext =>
+    {
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var path = httpContext.Request.Path.Value ?? "unknown";
+
+        return RateLimitPartition.GetFixedWindowLimiter($"{ip}:{path}",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = rateLimit.PermitLimit,
+                Window = TimeSpan.FromSeconds(rateLimit.WindowSeconds),
+                QueueLimit = 0
+            });
+    });
 
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
     options.OnRejected = async (context, token) =>
     {
         context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-        context.HttpContext.Response.ContentType = "application/json";
 
-        await context.HttpContext.Response.WriteAsJsonAsync(new
+        var problemDetails = new ProblemDetails
         {
-            Message = "Too many requests. Please try again later."
-        }, token);
+            Status = StatusCodes.Status429TooManyRequests,
+            Instance = context.HttpContext.Request.Path,
+            Detail = "Too many requests. Please try again later.",
+            Title = "Too Many Requests"
+        };
+
+        problemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+
+        await context.HttpContext.Response.WriteAsJsonAsync(problemDetails, options: null, contentType: "application/problem+json", token);
     };
 });
 
