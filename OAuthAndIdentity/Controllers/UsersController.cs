@@ -12,6 +12,7 @@ namespace OAuthAndIdentity.Controllers
     {
         [Authorize(Policy = "ModifyRolePolicy")]
         [HttpPost("{userId}/roles")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddRoleToUser([FromRoute] string userId, [FromBody] AddRoleRequest request)
         {
             await userService.AddRolesToUser(userId, request.Roles, HttpContext.RequestAborted);

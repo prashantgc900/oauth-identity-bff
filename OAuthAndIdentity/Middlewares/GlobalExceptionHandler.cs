@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
+﻿using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using OAuthAndIdentity.Exceptions;
 
@@ -18,6 +19,7 @@ namespace OAuthAndIdentity.Middlewares
                 BadHttpRequestException => 400,
                 ExternalCallBackBadRequestException => 400,
                 NotFoundException => 404,
+                AntiforgeryValidationException => 400,
                 _ => 500
             };
 

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authentication;
+﻿using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,9 @@ namespace OAuthAndIdentity.Controllers
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
-    public class AuthController(IAuthService authService, SignInManager<ApplicationUser> signInManager) : ControllerBase
+    public class AuthController(IAuthService authService, 
+        SignInManager<ApplicationUser> signInManager,
+        IAntiforgery antiforgery) : ControllerBase
     {
         [HttpGet("me")]
         public async Task<IActionResult> GetUserClaims()
@@ -70,6 +73,7 @@ namespace OAuthAndIdentity.Controllers
 
         [Authorize]
         [HttpPost("logout")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> LogOut()
         {
             await authService.LogOut();
@@ -140,6 +144,19 @@ namespace OAuthAndIdentity.Controllers
             return Ok(new MessageResponse
             {
                 Message = "Password reset successful"
+            });
+        }
+
+        [HttpGet("csrf-token")]
+        [AllowAnonymous]
+        public IActionResult GenerateCsrfToken()
+        {
+            var tokens = antiforgery.GetAndStoreTokens(HttpContext);
+            Response.Headers.CacheControl = "no-store";
+
+            return Ok(new CsrfTokenResponse
+            {
+                Token = tokens.RequestToken!
             });
         }
     }

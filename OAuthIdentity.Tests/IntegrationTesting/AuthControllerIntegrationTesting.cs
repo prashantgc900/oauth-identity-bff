@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OAuthAndIdentity.Dtos.Request;
+using OAuthAndIdentity.Dtos.Response;
 using OAuthIdentity.Tests.Fakes;
 using OAuthIdentity.Tests.Fixtures;
 using OAuthIdentity.Tests.TestData;
@@ -622,7 +623,15 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
 
             // Act - Logout
-            var logOutResponse = await client.PostAsync("/api/auth/logout", null, TestContext.Current.CancellationToken);
+            var csrfTokenResponse = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfTokenResponse.StatusCode);
+            var csrfToken = await csrfTokenResponse.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfToken);
+            Assert.False(string.IsNullOrWhiteSpace(csrfToken.Token));
+
+            var logOutRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
+            logOutRequest.Headers.Add("X-CSRF-TOKEN", csrfToken.Token);
+            var logOutResponse = await client.SendAsync(logOutRequest, TestContext.Current.CancellationToken);
 
             // Assert - Logout
             Assert.Equal(HttpStatusCode.OK, logOutResponse.StatusCode);
@@ -639,6 +648,56 @@ namespace OAuthIdentity.Tests.IntegrationTesting
 
             // Assert
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task LogOut_ValidSession_Returns400WithoutCsrfToken()
+        {
+            // Arrange - RegisterUser
+            var email = $"{Guid.NewGuid():N}@test.com";
+            var password = "Test@12345;";
+
+            var request = new RegisterUserRequest
+            {
+                FirstName = "Test",
+                LastName = "Test",
+                Email = email,
+                Password = password
+            };
+
+            // Act - RegisterUser
+            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+
+            // Assert - RegisterUser
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var emailService = factory.Services.GetRequiredService<FakeEmailService>();
+            var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
+            Assert.Equal("Confirm your email", emailResponse.Subject);
+            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+
+            // Arrange - Confirm Email
+            var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
+            Assert.True(urlStart >= 0);
+            var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+
+            // Act - Confirm Email
+            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
+
+            // Arrange - LoginUser
+            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            {
+                Email = email,
+                Password = password
+            }, TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+
+            // Act - Logout
+            var logOutResponse = await client.PostAsync("/api/auth/logout", null, TestContext.Current.CancellationToken);
+
+            // Assert - Logout
+            Assert.Equal(HttpStatusCode.BadRequest, logOutResponse.StatusCode);
         }
     }
 }

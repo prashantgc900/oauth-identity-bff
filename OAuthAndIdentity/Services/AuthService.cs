@@ -1,9 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.EntityFrameworkCore;
 using OAuthAndIdentity.Data;
 using OAuthAndIdentity.Dtos.Request;
-using OAuthAndIdentity.Dtos.Response;
 using OAuthAndIdentity.Exceptions;
 using OAuthAndIdentity.Models;
 using System.Data;
