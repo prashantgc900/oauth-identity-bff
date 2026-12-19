@@ -151,7 +151,7 @@ namespace OAuthAndIdentity.Services
             // Step 2: OAuth new account
             var email = info.Principal.FindFirstValue(ClaimTypes.Email) ?? info.Principal.FindFirstValue("email");
 
-            if (email is null)
+            if (string.IsNullOrWhiteSpace(email))
             {
                 throw new ExternalCallBackBadRequestException("Email is required");
             }

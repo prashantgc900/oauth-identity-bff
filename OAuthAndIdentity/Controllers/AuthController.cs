@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using OAuthAndIdentity.Dtos.Request;
+using OAuthAndIdentity.Dtos.Response;
 using OAuthAndIdentity.Models;
 using OAuthAndIdentity.Services;
 
@@ -17,15 +18,15 @@ namespace OAuthAndIdentity.Controllers
         [HttpGet("me")]
         public async Task<IActionResult> GetUserClaims()
         {
-            var userClaimsInfo = new
+            var userClaimsInfo = new UserClaimsResponse
             {
                 IsAuthenticated = User.Identity?.IsAuthenticated,
                 Name = User.Identity?.Name,
-                Claims = User.Claims.Select(c => new
+                Claims = [.. User.Claims.Select(c => new ClaimResponse
                 {
-                    c.Type,
-                    c.Value
-                })
+                    Type = c.Type,
+                    Value = c.Value
+                })]
             };
 
             return Ok(userClaimsInfo);
@@ -72,7 +73,8 @@ namespace OAuthAndIdentity.Controllers
         public async Task<IActionResult> LogOut()
         {
             await authService.LogOut();
-            return Ok(new
+            
+            return Ok(new MessageResponse
             {
                 Message = "Logout successfull"
             });
@@ -84,7 +86,7 @@ namespace OAuthAndIdentity.Controllers
         public async Task<IActionResult> RegisterUser([FromBody] RegisterUserRequest registerUserRequest)
         {
             await authService.RegisterUser(registerUserRequest, HttpContext.RequestAborted);
-            return Ok(new
+            return Ok(new MessageResponse
             {
                 Message = "Check your email to confirm email address"
             });
@@ -96,7 +98,7 @@ namespace OAuthAndIdentity.Controllers
         public async Task<IActionResult> ConfirmEmail([FromQuery] ConfirmEmailRequest confirmEmailRequest)
         {
             await authService.ConfirmEmail(confirmEmailRequest, HttpContext.RequestAborted);
-            return Ok(new
+            return Ok(new MessageResponse
             {
                 Message = "Email Confirmed Successfully"
             });
@@ -108,8 +110,8 @@ namespace OAuthAndIdentity.Controllers
         public async Task<IActionResult> LoginUser([FromBody] LoginUserRequest loginUserRequest)
         {
             await authService.LoginUser(loginUserRequest, HttpContext.RequestAborted);
-            
-            return Ok(new
+
+            return Ok(new MessageResponse
             {
                 Message = "User Logged In Successfully"
             });
@@ -122,7 +124,7 @@ namespace OAuthAndIdentity.Controllers
         {
             await authService.ForgotPassword(forgotPasswordRequest, HttpContext.RequestAborted);
 
-            return Ok(new
+            return Ok(new MessageResponse
             {
                 Message = "If an account exists for that email, a reset link has been sent."
             });
@@ -135,7 +137,7 @@ namespace OAuthAndIdentity.Controllers
         {
             await authService.ResetPassword(resetPasswordRequest, HttpContext.RequestAborted);
 
-            return Ok(new
+            return Ok(new MessageResponse
             {
                 Message = "Password reset successful"
             });

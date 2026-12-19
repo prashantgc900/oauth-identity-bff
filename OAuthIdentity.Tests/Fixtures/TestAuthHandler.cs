@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 
-namespace OAuthIdentity.Tests
+namespace OAuthIdentity.Tests.Fixtures
 {
     public class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
     {

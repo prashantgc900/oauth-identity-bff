@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OAuthAndIdentity.Dtos.Request;
+using OAuthAndIdentity.Dtos.Response;
 using OAuthAndIdentity.Services;
 
 namespace OAuthAndIdentity.Controllers
@@ -15,7 +16,7 @@ namespace OAuthAndIdentity.Controllers
         {
             await userService.AddRolesToUser(userId, request.Roles, HttpContext.RequestAborted);
 
-            return Ok(new
+            return Ok(new MessageResponse
             {
                 Message = "Roles added to user successfully"
             });
