@@ -4,7 +4,6 @@ using OAuthAndIdentity.Data;
 using OAuthAndIdentity.Dtos.Request;
 using OAuthAndIdentity.Exceptions;
 using OAuthAndIdentity.Models;
-using System.Data;
 using System.Security.Claims;
 using System.Text;
 
@@ -78,18 +77,8 @@ namespace OAuthAndIdentity.Services
             {
                 throw new UserLoginException("Invalid login credentials");
             };
-
+            
             var result = await signInManager.PasswordSignInAsync(user, loginUserRequest.Password, isPersistent: true, lockoutOnFailure: true);
-
-            if (result.IsLockedOut)
-            {
-                throw new UserLoginException("User is locked");
-            }
-
-            if (result.IsNotAllowed)
-            {
-                throw new UserLoginException("Email is not confirmed");
-            }
 
             if (!result.Succeeded)
             {
