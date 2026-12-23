@@ -482,3 +482,17 @@ $RECYCLE.BIN/
 *.swp
 
 .cursor/
+
+# Vite / SPA
+**/dist/
+**/dist-ssr/
+**/.vite/
+coverage/
+
+# Env files
+.env.*
+!.env.example
+
+# Local HTTPS certs
+*.key
+*.crt

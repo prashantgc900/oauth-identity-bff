@@ -63,7 +63,7 @@ namespace OAuthAndIdentity.Controllers
             try
             {
                 await authService.ExternalCallBack(HttpContext.RequestAborted);
-                return RedirectToAction(nameof(GetUserClaims), "Auth");
+                return Redirect("/dashboard");
             }
             finally
             {

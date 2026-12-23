@@ -1,0 +1,36 @@
+import { useNavigate } from "react-router";
+import { useAuth } from "../context/AuthContext";
+import { useState } from "react";
+
+export default function Dashboard() {
+  const { user, logout } = useAuth();
+  const [error, setError] = useState("");
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const navigate = useNavigate();
+
+  const handleLogOut = async () => {
+    setIsLoggingOut(true);
+    setError("");
+
+    try {
+      await logout();
+      navigate("/login");
+    } catch (error) {
+      console.error(error);
+      setError(error.response?.data?.detail ?? "Logout failed");
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
+  return (
+    <div>
+      <h1>Welcome, {user.name}</h1>
+      <pre>{JSON.stringify(user, null, 2)}</pre>
+      <button onClick={handleLogOut} type="button" disabled={isLoggingOut}>
+        {isLoggingOut ? "Logging Out..." : "Log Out"}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}

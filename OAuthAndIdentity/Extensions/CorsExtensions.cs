@@ -11,7 +11,8 @@
                     policy
                     .AllowAnyHeader()
                     .AllowAnyMethod()
-                    .WithOrigins(configuration["EndPoints:BaseUrl"] ?? "")
+                    .WithOrigins(configuration["EndPoints:BaseUrl"] ?? "",
+                    configuration["EndPoints:FrontEndUrl"] ?? "")
                     .AllowCredentials();
                 });
             });

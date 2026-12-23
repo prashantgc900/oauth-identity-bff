@@ -126,7 +126,7 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             var emailService = factory.Services.GetRequiredService<FakeEmailService>();
             var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
             Assert.Equal("Confirm your email", emailResponse.Subject);
-            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+            Assert.Contains("/confirm-email", emailResponse.Body);
 
             // Arrange - ExternalCallBack
             var oauthClient = CreateOauthClient();

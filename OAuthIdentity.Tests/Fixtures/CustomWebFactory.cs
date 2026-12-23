@@ -94,6 +94,7 @@ namespace OAuthIdentity.Tests.Fixtures
             builder.UseSetting("Smtp:Host", "smtp.gmail.com");
 
             builder.UseSetting("EndPoints:BaseUrl", "https://localhost");
+            builder.UseSetting("EndPoints:FrontEndUrl", "https://localhost");
             builder.UseSetting("ConnectionStrings:DefaultConnection", "Server=unused;Database=unused;Trusted_Connection=True;");
             builder.UseSetting("RateLimit:PermitLimit", "50");
             builder.UseSetting("RateLimit:WindowSeconds", "10");

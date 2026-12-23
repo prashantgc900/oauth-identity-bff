@@ -61,9 +61,9 @@ namespace OAuthAndIdentity.Services
             var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(confirmationCode));
             var encodedUserId = Uri.EscapeDataString(newUser.Id);
 
-            var baseUrl = configuration["EndPoints:BaseUrl"];
+            var baseUrl = configuration["EndPoints:FrontEndUrl"];
 
-            var confirmationEmailLink = baseUrl + $"/api/auth/confirm-email?userId={encodedUserId}&token={encodedToken}";
+            var confirmationEmailLink = baseUrl + $"/confirm-email?userId={encodedUserId}&token={encodedToken}";
             var emailBody = $"Click on following link to confirm your email: {confirmationEmailLink}";
 
             await emailService.SendEmailAsync([newUser.Email], "Confirm your email", emailBody, token);

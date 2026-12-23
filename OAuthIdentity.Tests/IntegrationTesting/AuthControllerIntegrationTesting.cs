@@ -55,7 +55,7 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             var fakEmailService = factory.Services.GetRequiredService<FakeEmailService>();
             var emailModel = fakEmailService.Sent.Last(e => e.Recipients.Contains(email));
             Assert.Equal("Confirm your email", emailModel.Subject);
-            Assert.Contains("/api/auth/confirm-email", emailModel.Body);
+            Assert.Contains("/confirm-email", emailModel.Body);
         }
 
         [Theory]
@@ -128,15 +128,18 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             var emailService = factory.Services.GetRequiredService<FakeEmailService>();
             var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
             Assert.Equal("Confirm your email", emailResponse.Subject);
-            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+            Assert.Contains("/confirm-email", emailResponse.Body);
 
             // Arrange - Confirm Email
             var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
             Assert.True(urlStart >= 0);
             var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+            var confirmEmailQueryParams = HttpUtility.ParseQueryString(uri.Query);
+            var confirmEmailUserId = confirmEmailQueryParams["userId"];
+            var confirmEmailToken = confirmEmailQueryParams["token"];
 
             // Act - Confirm Email
-            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            var confirmEmailResponse = await client.GetAsync($"/api/auth/confirm-email?userId={confirmEmailUserId}&token={confirmEmailToken}", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
@@ -172,15 +175,18 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             var emailService = factory.Services.GetRequiredService<FakeEmailService>();
             var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
             Assert.Equal("Confirm your email", emailResponse.Subject);
-            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+            Assert.Contains("/confirm-email", emailResponse.Body);
 
             // Arrange - Confirm Email
             var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
             Assert.True(urlStart >= 0);
             var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+            var confirmEmailQueryParams = HttpUtility.ParseQueryString(uri.Query);
+            var confirmEmailUserId = confirmEmailQueryParams["userId"];
+            var confirmEmailToken = confirmEmailQueryParams["token"];
 
             // Act - Confirm Email
-            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            var confirmEmailResponse = await client.GetAsync($"/api/auth/confirm-email?userId={confirmEmailUserId}&token={confirmEmailToken}", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
@@ -219,15 +225,18 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             var emailService = factory.Services.GetRequiredService<FakeEmailService>();
             var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
             Assert.Equal("Confirm your email", emailResponse.Subject);
-            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+            Assert.Contains("/confirm-email", emailResponse.Body);
 
             // Arrange - Confirm Email
             var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
             Assert.True(urlStart >= 0);
             var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+            var confirmEmailQueryParams = HttpUtility.ParseQueryString(uri.Query);
+            var confirmEmailUserId = confirmEmailQueryParams["userId"];
+            var confirmEmailToken = confirmEmailQueryParams["token"];
 
             // Act - Confirm Email
-            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            var confirmEmailResponse = await client.GetAsync($"/api/auth/confirm-email?userId={confirmEmailUserId}&token={confirmEmailToken}", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
@@ -275,15 +284,18 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             var emailService = factory.Services.GetRequiredService<FakeEmailService>();
             var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
             Assert.Equal("Confirm your email", emailResponse.Subject);
-            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+            Assert.Contains("/confirm-email", emailResponse.Body);
 
             // Arrange - Confirm Email
             var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
             Assert.True(urlStart >= 0);
             var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+            var confirmEmailQueryParams = HttpUtility.ParseQueryString(uri.Query);
+            var confirmEmailUserId = confirmEmailQueryParams["userId"];
+            var confirmEmailToken = confirmEmailQueryParams["token"];
 
             // Act - Confirm Email
-            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            var confirmEmailResponse = await client.GetAsync($"/api/auth/confirm-email?userId={confirmEmailUserId}&token={confirmEmailToken}", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
@@ -346,15 +358,18 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             var emailService = factory.Services.GetRequiredService<FakeEmailService>();
             var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
             Assert.Equal("Confirm your email", emailResponse.Subject);
-            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+            Assert.Contains("/confirm-email", emailResponse.Body);
 
             // Arrange - Confirm Email
             var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
             Assert.True(urlStart >= 0);
             var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+            var queryParams = HttpUtility.ParseQueryString(uri.Query);
+            var userId = queryParams["userId"];
+            var token = queryParams["token"];
 
             // Act - Confirm Email
-            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            var confirmEmailResponse = await client.GetAsync($"/api/auth/confirm-email?userId={userId}&token={token}", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange
@@ -396,15 +411,18 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             var emailService = factory.Services.GetRequiredService<FakeEmailService>();
             var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
             Assert.Equal("Confirm your email", emailResponse.Subject);
-            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+            Assert.Contains("/confirm-email", emailResponse.Body);
 
             // Arrange - Confirm Email
             var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
             Assert.True(urlStart >= 0);
             var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+            var confirmEmailQueryParams = HttpUtility.ParseQueryString(uri.Query);
+            var confirmEmailUserId = confirmEmailQueryParams["userId"];
+            var confirmEmailToken = confirmEmailQueryParams["token"];
 
             // Act - Confirm Email
-            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            var confirmEmailResponse = await client.GetAsync($"/api/auth/confirm-email?userId={confirmEmailUserId}&token={confirmEmailToken}", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - Forgot Password
@@ -496,15 +514,18 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             var emailService = factory.Services.GetRequiredService<FakeEmailService>();
             var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
             Assert.Equal("Confirm your email", emailResponse.Subject);
-            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+            Assert.Contains("/confirm-email", emailResponse.Body);
 
             // Arrange - Confirm Email
             var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
             Assert.True(urlStart >= 0);
             var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+            var confirmEmailQueryParams = HttpUtility.ParseQueryString(uri.Query);
+            var confirmEmailUserId = confirmEmailQueryParams["userId"];
+            var confirmEmailToken = confirmEmailQueryParams["token"];
 
             // Act - Confirm Email
-            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            var confirmEmailResponse = await client.GetAsync($"/api/auth/confirm-email?userId={confirmEmailUserId}&token={confirmEmailToken}", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
@@ -602,15 +623,18 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             var emailService = factory.Services.GetRequiredService<FakeEmailService>();
             var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
             Assert.Equal("Confirm your email", emailResponse.Subject);
-            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+            Assert.Contains("/confirm-email", emailResponse.Body);
 
             // Arrange - Confirm Email
             var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
             Assert.True(urlStart >= 0);
             var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+            var confirmEmailQueryParams = HttpUtility.ParseQueryString(uri.Query);
+            var confirmEmailUserId = confirmEmailQueryParams["userId"];
+            var confirmEmailToken = confirmEmailQueryParams["token"];
 
             // Act - Confirm Email
-            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            var confirmEmailResponse = await client.GetAsync($"/api/auth/confirm-email?userId={confirmEmailUserId}&token={confirmEmailToken}", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
@@ -673,15 +697,18 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             var emailService = factory.Services.GetRequiredService<FakeEmailService>();
             var emailResponse = emailService.Sent.Last(e => e.Recipients.Contains(email));
             Assert.Equal("Confirm your email", emailResponse.Subject);
-            Assert.Contains("/api/auth/confirm-email", emailResponse.Body);
+            Assert.Contains("/confirm-email", emailResponse.Body);
 
             // Arrange - Confirm Email
             var urlStart = emailResponse.Body.IndexOf("https://", StringComparison.Ordinal);
             Assert.True(urlStart >= 0);
             var uri = new Uri(emailResponse.Body[urlStart..].Trim());
+            var confirmEmailQueryParams = HttpUtility.ParseQueryString(uri.Query);
+            var confirmEmailUserId = confirmEmailQueryParams["userId"];
+            var confirmEmailToken = confirmEmailQueryParams["token"];
 
             // Act - Confirm Email
-            var confirmEmailResponse = await client.GetAsync(uri.PathAndQuery, TestContext.Current.CancellationToken);
+            var confirmEmailResponse = await client.GetAsync($"/api/auth/confirm-email?userId={confirmEmailUserId}&token={confirmEmailToken}", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
