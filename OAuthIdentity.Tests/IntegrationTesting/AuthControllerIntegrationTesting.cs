@@ -102,7 +102,7 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             Assert.Equal(HttpStatusCode.Unauthorized, loginResponse.StatusCode);
             var responseBody = await loginResponse.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
             Assert.NotNull(responseBody);
-            Assert.Equal("Email is not confirmed", responseBody.Detail);
+            Assert.Equal("Invalid login credentials", responseBody.Detail);
         }
 
         [Fact]
@@ -249,7 +249,7 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             Assert.Equal(HttpStatusCode.Unauthorized, loginResponse.StatusCode);
             var problemDetails = await loginResponse.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
             Assert.NotNull(problemDetails);
-            Assert.Equal("User is locked", problemDetails.Detail);
+            Assert.Equal("Invalid login credentials", problemDetails.Detail);
         }
 
         [Fact]

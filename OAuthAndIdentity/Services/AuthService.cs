@@ -76,8 +76,8 @@ namespace OAuthAndIdentity.Services
             if (user is null)
             {
                 throw new UserLoginException("Invalid login credentials");
-            };
-            
+            }
+
             var result = await signInManager.PasswordSignInAsync(user, loginUserRequest.Password, isPersistent: true, lockoutOnFailure: true);
 
             if (!result.Succeeded)
