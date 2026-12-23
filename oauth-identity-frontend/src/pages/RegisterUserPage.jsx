@@ -1,5 +1,10 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { registerApi } from "../api/authApi";
+import "../styles/card.css";
+import "../styles/form.css";
+import "../styles/feedback.css";
+import "./RegisterUserPage.css";
 
 export default function RegisterUserPage() {
   const [firstName, setFirstName] = useState("");
@@ -33,10 +38,10 @@ export default function RegisterUserPage() {
   };
 
   return (
-    <main>
+    <main className="auth-card">
       <h1>Register User Page</h1>
-      <form onSubmit={handleRegisterUser}>
-        <div>
+      <form className="auth-form register-form" onSubmit={handleRegisterUser}>
+        <div className="field">
           <label htmlFor="firstName">First Name</label>
           <input
             id="firstName"
@@ -47,7 +52,7 @@ export default function RegisterUserPage() {
             required
           />
         </div>
-        <div>
+        <div className="field">
           <label htmlFor="lastName">Last Name</label>
           <input
             id="lastName"
@@ -58,7 +63,7 @@ export default function RegisterUserPage() {
             required
           />
         </div>
-        <div>
+        <div className="field field-span">
           <label htmlFor="email">Email</label>
           <input
             id="email"
@@ -69,7 +74,7 @@ export default function RegisterUserPage() {
             required
           />
         </div>
-        <div>
+        <div className="field field-span">
           <label htmlFor="password">Password</label>
           <input
             id="password"
@@ -80,12 +85,25 @@ export default function RegisterUserPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
-        <button type="submit" disabled={isRegistering}>
+        <button
+          className="btn btn-primary"
+          type="submit"
+          disabled={isRegistering}
+        >
           {isRegistering ? "Registering User..." : "Register User"}
         </button>
       </form>
-      {error && <p role="alert">{error}</p>}
-      {successMessage && <p role="status">{successMessage}</p>}
+      {error && (
+        <p className="alert" role="alert">
+          {error}
+        </p>
+      )}
+      {successMessage && (
+        <p className="status" role="status">
+          {successMessage}
+        </p>
+      )}
+      <Link to={"/login"}>Back To Login</Link>
     </main>
   );
 }

@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { Link, useNavigate } from "react-router";
+import "../styles/card.css";
+import "../styles/form.css";
+import "../styles/feedback.css";
+import "./LoginPage.css";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -35,10 +39,10 @@ export default function LoginPage() {
   };
 
   return (
-    <main>
+    <main className="auth-card">
       <h1>Login Page</h1>
-      <form onSubmit={handleLogin}>
-        <div>
+      <form className="auth-form" onSubmit={handleLogin}>
+        <div className="field">
           <label htmlFor="email">Email</label>
           <input
             id="email"
@@ -49,7 +53,7 @@ export default function LoginPage() {
             required
           />
         </div>
-        <div>
+        <div className="field">
           <label htmlFor="password">Password</label>
           <input
             id="password"
@@ -60,22 +64,34 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
-        <button type="submit" disabled={isLoggingIn}>
+        <button className="btn btn-primary" type="submit" disabled={isLoggingIn}>
           {isLoggingIn ? "Logging In..." : "Log In"}
         </button>
       </form>
-      <div>
-        <button type="button" onClick={handleLoginWithGoogle}>
+      <div className="oauth-actions">
+        <button
+          className="btn btn-oauth"
+          type="button"
+          onClick={handleLoginWithGoogle}
+        >
           Sign In With Google
         </button>
-        <button type="button" onClick={handleLoginWithMicrosoft}>
+        <button
+          className="btn btn-oauth"
+          type="button"
+          onClick={handleLoginWithMicrosoft}
+        >
           Sign In With Microsoft
         </button>
       </div>
       <div>
         <Link to={"/register"}>Register User</Link>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p className="alert" role="alert">
+          {error}
+        </p>
+      )}
     </main>
   );
 }

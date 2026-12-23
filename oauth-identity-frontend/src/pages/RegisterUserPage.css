@@ -1,0 +1,11 @@
+@media (min-width: 520px) {
+  .register-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .register-form .field-span,
+  .register-form .btn-primary {
+    grid-column: 1 / -1;
+  }
+}

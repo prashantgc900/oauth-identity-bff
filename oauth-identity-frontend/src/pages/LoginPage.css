@@ -1,0 +1,20 @@
+.oauth-actions {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+
+.btn-oauth {
+  width: 100%;
+  background: #fff;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.btn-oauth:hover:not(:disabled) {
+  background: #f9fafb;
+  border-color: var(--border-strong);
+}

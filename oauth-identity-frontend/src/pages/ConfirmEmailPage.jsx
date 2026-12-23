@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { confirmEmailApi } from "../api/authApi";
+import "../styles/card.css";
+import "../styles/feedback.css";
 
 export default function ConfirmEmailPage() {
   const [searchParams] = useSearchParams();
@@ -43,11 +45,19 @@ export default function ConfirmEmailPage() {
   }, [userId, token]);
 
   return (
-    <main>
+    <main className="auth-card confirm-email-page">
       <h1>Confirm Email Page</h1>
-      {isLoading && <p>Confirming Email...</p>}
-      {message && <p role="status">{message}</p>}
-      {error && <p role="alert">{error}</p>}
+      {isLoading && <p className="page-message">Confirming Email...</p>}
+      {message && (
+        <p className="status" role="status">
+          {message}
+        </p>
+      )}
+      {error && (
+        <p className="alert" role="alert">
+          {error}
+        </p>
+      )}
       <Link to={"/login"}>Go To Login</Link>
     </main>
   );

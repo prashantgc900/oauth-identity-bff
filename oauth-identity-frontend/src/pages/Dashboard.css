@@ -1,0 +1,15 @@
+.dashboard-card {
+  width: min(40rem, 100%);
+}
+
+.user-details {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.85rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: #f9fafb;
+  color: #374151;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
