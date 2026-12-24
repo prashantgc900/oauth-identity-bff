@@ -212,7 +212,7 @@ namespace OAuthAndIdentity.Services
             var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(resetToken));
             var encodedUserId = Uri.EscapeDataString(user.Id);
 
-            var resetLink = configuration["EndPoints:BaseUrl"] + $"/api/auth/reset-password?userId={encodedUserId}&token={encodedToken}";
+            var resetLink = configuration["EndPoints:FrontEndUrl"] + $"/reset-password?userId={encodedUserId}&token={encodedToken}";
             var emailBody = $"Click on following link to reset your password: {resetLink}";
 
             await emailService.SendEmailAsync([user.Email!], "Reset Your Password", emailBody, token);

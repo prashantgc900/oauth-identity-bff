@@ -62,6 +62,40 @@ export const confirmEmailApi = async (userId, token) => {
   return response.data;
 };
 
+export const forgotPasswordApi = async (email) => {
+  const csrfToken = await getCsrfToken();
+  const response = await axiosClient.post(
+    "/auth/forgot-password",
+    {
+      email,
+    },
+    {
+      headers: {
+        "X-CSRF-TOKEN": csrfToken,
+      },
+    },
+  );
+  return response.data;
+};
+
+export const resetPasswordApi = async (userId, token, password) => {
+  const csrfToken = await getCsrfToken();
+  const response = await axiosClient.post(
+    "/auth/reset-password",
+    {
+      userId,
+      token,
+      password,
+    },
+    {
+      headers: {
+        "X-CSRF-TOKEN": csrfToken,
+      },
+    },
+  );
+  return response.data;
+};
+
 export const getCurrentUser = async () => {
   const response = await axiosClient.get("/auth/me");
   return response.data;

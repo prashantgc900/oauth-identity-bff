@@ -6,6 +6,8 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import GuestRoute from "./components/GuestRoute";
 import RegisterUserPage from "./pages/RegisterUserPage";
 import ConfirmEmailPage from "./pages/ConfirmEmailPage";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 
 function App() {
   return (
@@ -30,6 +32,15 @@ function App() {
         }
       />
       <Route path="/confirm-email" element={<ConfirmEmailPage />} />
+      <Route
+        path="/forgot-password"
+        element={
+          <GuestRoute>
+            <ForgotPassword />
+          </GuestRoute>
+        }
+      />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/" element={<HomeRoute />} />
       <Route path="*" element={<HomeRoute />} />
     </Routes>

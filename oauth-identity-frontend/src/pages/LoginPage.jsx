@@ -84,7 +84,8 @@ export default function LoginPage() {
           Sign In With Microsoft
         </button>
       </div>
-      <div>
+      <div className="auth-links">
+        <Link to={"/forgot-password"}>Forgot Password</Link>
         <Link to={"/register"}>Register User</Link>
       </div>
       {error && (

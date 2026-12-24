@@ -124,6 +124,7 @@ namespace OAuthAndIdentity.Controllers
         [AllowAnonymous]
         [HttpPost("forgot-password")]
         [EnableRateLimiting("fixed")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest forgotPasswordRequest)
         {
             await authService.ForgotPassword(forgotPasswordRequest, HttpContext.RequestAborted);
@@ -137,6 +138,7 @@ namespace OAuthAndIdentity.Controllers
         [AllowAnonymous]
         [HttpPost("reset-password")]
         [EnableRateLimiting("fixed")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest resetPasswordRequest)
         {
             await authService.ResetPassword(resetPasswordRequest, HttpContext.RequestAborted);
