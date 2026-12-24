@@ -42,37 +42,39 @@ export default function ResetPasswordPage() {
   return (
     <main className="auth-card">
       <h1>Reset Password</h1>
-      <form className="auth-form" onSubmit={handleResetPassword}>
-        <div className="field">
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            placeholder="Password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="confirmPassword">Confirm Password</label>
-          <input
-            id="confirmPassword"
-            type="password"
-            placeholder="Confirm Password"
-            required
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-          />
-        </div>
-        <button
-          className="btn btn-primary"
-          type="submit"
-          disabled={!password || password !== confirmPassword || isLoading}
-        >
-          {isLoading ? "Resetting Password..." : "Reset Password"}
-        </button>
-      </form>
+      {userId && token && (
+        <form className="auth-form" onSubmit={handleResetPassword}>
+          <div className="field">
+            <label htmlFor="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              placeholder="Password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="confirmPassword">Confirm Password</label>
+            <input
+              id="confirmPassword"
+              type="password"
+              placeholder="Confirm Password"
+              required
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
+          </div>
+          <button
+            className="btn btn-primary"
+            type="submit"
+            disabled={!password || password !== confirmPassword || isLoading}
+          >
+            {isLoading ? "Resetting Password..." : "Reset Password"}
+          </button>
+        </form>
+      )}
       {error && (
         <p className="alert" role="alert">
           {error}

@@ -36,6 +36,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task RegisterUser_ValidRegisterRequest_Returns200()
         {
             // Arrange
+            var csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfToken.StatusCode);
+            var csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse);
+            Assert.False(string.IsNullOrWhiteSpace(csrfTokenResponse.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
 
             var request = new RegisterUserRequest
@@ -47,7 +53,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             };
 
             // Act
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var response = await client.SendAsync(registerHttpRequest, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -63,9 +74,19 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task RegisterUser_InValidRegisterRequest_Returns400(RegisterUserRequest request)
         {
             // Arrange
+            var csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfToken.StatusCode);
+            var csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse);
+            Assert.False(string.IsNullOrWhiteSpace(csrfTokenResponse.Token));
 
             // Act
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var response = await client.SendAsync(registerRequest, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -75,6 +96,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task LoginUser_EmailNotConfirmed_Returns401()
         {
             // Arrange - RegisterUser
+            var csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfToken.StatusCode);
+            var csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse);
+            Assert.False(string.IsNullOrWhiteSpace(csrfTokenResponse.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
             var password = "Test@12345;";
 
@@ -87,17 +114,28 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             };
 
             // Act - RegisterUser
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var response = await client.SendAsync(registerHttpRequest, TestContext.Current.CancellationToken);
 
             // Assert - RegisterUser
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
             // Arrange - LoginUser
-            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            var loginHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
             {
-                Email = email,
-                Password = password
-            }, TestContext.Current.CancellationToken);
+                Content = JsonContent.Create(new LoginUserRequest
+                {
+                    Email = email,
+                    Password = password
+                })
+            };
+            loginHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+
+            var loginResponse = await client.SendAsync(loginHttpRequest, TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.Unauthorized, loginResponse.StatusCode);
             var responseBody = await loginResponse.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
@@ -109,6 +147,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task LoginUser_ValidLoginRequest_Returns200()
         {
             // Arrange - RegisterUser
+            var csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfToken.StatusCode);
+            var csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse);
+            Assert.False(string.IsNullOrWhiteSpace(csrfTokenResponse.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
             var password = "Test@12345;";
 
@@ -121,7 +165,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             };
 
             // Act - RegisterUser
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var response = await client.SendAsync(registerHttpRequest, TestContext.Current.CancellationToken);
 
             // Assert - RegisterUser
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -143,11 +192,16 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
-            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            var loginHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
             {
-                Email = email,
-                Password = password
-            }, TestContext.Current.CancellationToken);
+                Content = JsonContent.Create(new LoginUserRequest
+                {
+                    Email = email,
+                    Password = password
+                })
+            };
+            loginHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var loginResponse = await client.SendAsync(loginHttpRequest, TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
         }
@@ -156,6 +210,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task LoginUser_ConfirmedUserInvalidPassword_Returns401()
         {
             // Arrange - RegisterUser
+            var csrfTokenResponse = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfTokenResponse.StatusCode);
+            var csrfToken = await csrfTokenResponse.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfToken);
+            Assert.False(string.IsNullOrWhiteSpace(csrfToken.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
             var password = "Test@12345;";
 
@@ -168,7 +228,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             };
 
             // Act - RegisterUser
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerRequest.Headers.Add("X-CSRF-TOKEN", csrfToken.Token);
+            var response = await client.SendAsync(registerRequest, TestContext.Current.CancellationToken);
 
             // Assert - RegisterUser
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -190,11 +255,16 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
-            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            var loginHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
             {
-                Email = email,
-                Password = "NewPassword@123"
-            }, TestContext.Current.CancellationToken);
+                Content = JsonContent.Create(new LoginUserRequest
+                {
+                    Email = email,
+                    Password = "NewPassword@123"
+                })
+            };
+            loginHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfToken.Token);
+            var loginResponse = await client.SendAsync(loginHttpRequest, TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.Unauthorized, loginResponse.StatusCode);
             var problemDetails = await loginResponse.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
@@ -206,6 +276,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task LoginUser_ConfirmedUserInvalidPasswordMultipleAttempt_LocksUser()
         {
             // Arrange - RegisterUser
+            var csrfTokenResponse = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfTokenResponse.StatusCode);
+            var csrfToken = await csrfTokenResponse.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfToken);
+            Assert.False(string.IsNullOrWhiteSpace(csrfToken.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
             var password = "Test@12345;";
 
@@ -218,7 +294,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             };
 
             // Act - RegisterUser
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerRequest.Headers.Add("X-CSRF-TOKEN", csrfToken.Token);
+            var response = await client.SendAsync(registerRequest, TestContext.Current.CancellationToken);
 
             // Assert - RegisterUser
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -240,20 +321,33 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
+
+            HttpRequestMessage? loginHttpRequest = null;
             for (int i = 0; i<5; i++)
             {
-                await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+                loginHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+                {
+                    Content = JsonContent.Create(new LoginUserRequest
+                    {
+                        Email = email,
+                        Password = "NewPassword@123"
+                    })
+                };
+                loginHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfToken.Token);
+                await client.SendAsync(loginHttpRequest, TestContext.Current.CancellationToken);
+            }
+
+            loginHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+            {
+                Content = JsonContent.Create(new LoginUserRequest
                 {
                     Email = email,
-                    Password = "NewPassword@123"
-                }, TestContext.Current.CancellationToken);
-            }
-            
-            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
-            {
-                Email = email,
-                Password = password
-            }, TestContext.Current.CancellationToken);
+                    Password = password
+                })
+            };
+            loginHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfToken.Token);
+
+            var loginResponse = await client.SendAsync(loginHttpRequest, TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.Unauthorized, loginResponse.StatusCode);
             var problemDetails = await loginResponse.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
@@ -265,6 +359,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task GetUserClaims_ValidUser_Returns200WithUserClaims()
         {
             // Arrange - RegisterUser
+            var csrfTokenResponse = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfTokenResponse.StatusCode);
+            var csrfToken = await csrfTokenResponse.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfToken);
+            Assert.False(string.IsNullOrWhiteSpace(csrfToken.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
             var password = "Test@12345;";
 
@@ -277,7 +377,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             };
 
             // Act - RegisterUser
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerRequest.Headers.Add("X-CSRF-TOKEN", csrfToken.Token);
+            var response = await client.SendAsync(registerRequest, TestContext.Current.CancellationToken);
 
             // Assert - RegisterUser
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -299,11 +404,16 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
-            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            var loginHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
             {
-                Email = email,
-                Password = password
-            }, TestContext.Current.CancellationToken);
+                Content = JsonContent.Create(new LoginUserRequest
+                {
+                    Email = email,
+                    Password = password
+                })
+            };
+            loginHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfToken.Token);
+            var loginResponse = await client.SendAsync(loginHttpRequest, TestContext.Current.CancellationToken);
 
             // Assert - LoginUser
             Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
@@ -350,6 +460,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task ForgotPassword_ValidEmail_Returns200()
         {
             // Arrange - RegisterUser
+            var csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfToken.StatusCode);
+            var csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse);
+            Assert.False(string.IsNullOrWhiteSpace(csrfTokenResponse.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
             var password = "Test@12345;";
 
@@ -362,7 +478,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             };
 
             // Act - RegisterUser
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var response = await client.SendAsync(registerRequest, TestContext.Current.CancellationToken);
 
             // Assert - RegisterUser
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -388,12 +509,6 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             {
                 Email = email
             };
-            var csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.OK, csrfToken.StatusCode);
-            var csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
-            Assert.NotNull(csrfTokenResponse);
-            Assert.False(string.IsNullOrWhiteSpace(csrfTokenResponse.Token));
-
 
             // Act
             var forgotPasswordHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/forgot-password")
@@ -414,6 +529,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task ResetPassword_ValidRequest_ResetsPassword()
         {
             // Arrange - RegisterUser
+            var csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfToken.StatusCode);
+            var csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse);
+            Assert.False(string.IsNullOrWhiteSpace(csrfTokenResponse.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
             var password = "Test@12345;";
 
@@ -426,7 +547,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             };
 
             // Act - RegisterUser
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var response = await client.SendAsync(registerHttpRequest, TestContext.Current.CancellationToken);
 
             // Assert - RegisterUser
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -448,12 +574,6 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - Forgot Password
-            var csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.OK, csrfToken.StatusCode);
-            var csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
-            Assert.NotNull(csrfTokenResponse);
-            Assert.False(string.IsNullOrWhiteSpace(csrfTokenResponse.Token));
-
             var forgotPasswordRequest = new ForgotPasswordRequest
             {
                 Email = email
@@ -510,7 +630,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
                 Password = newPassword
             };
 
-            var validLoginResponse = await client.PostAsJsonAsync("/api/auth/login", validLoginRequest, cancellationToken: TestContext.Current.CancellationToken);
+            var validLoginHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+            {
+                Content = JsonContent.Create(validLoginRequest)
+            };
+            validLoginHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var validLoginResponse = await client.SendAsync(validLoginHttpRequest, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, validLoginResponse.StatusCode);
 
             var inValidLoginRequest = new LoginUserRequest
@@ -519,7 +644,16 @@ namespace OAuthIdentity.Tests.IntegrationTesting
                 Password = password
             };
 
-            var inValidLoginResponse = await client.PostAsJsonAsync("/api/auth/login", inValidLoginRequest, cancellationToken: TestContext.Current.CancellationToken);
+            csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse);
+
+            var invalidLoginHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+            {
+                Content = JsonContent.Create(inValidLoginRequest)
+            };
+            invalidLoginHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var inValidLoginResponse = await client.SendAsync(invalidLoginHttpRequest, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.Unauthorized, inValidLoginResponse.StatusCode);
         }
 
@@ -527,6 +661,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task GetUserClaims_AfterPasswordReset_Returns401()
         {
             // Arrange - RegisterUser
+            var csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfToken.StatusCode);
+            var csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse);
+            Assert.False(string.IsNullOrWhiteSpace(csrfTokenResponse.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
             var password = "Test@12345;";
 
@@ -545,7 +685,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             });
 
             // Act - RegisterUser
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var response = await client.SendAsync(registerHttpRequest, TestContext.Current.CancellationToken);
 
             // Assert - RegisterUser
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -567,20 +712,34 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
-            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            var loginHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
             {
-                Email = email,
-                Password = password
-            }, TestContext.Current.CancellationToken);
+                Content = JsonContent.Create(new LoginUserRequest
+                {
+                    Email = email,
+                    Password = password
+                })
+            };
+            loginHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var loginResponse = await client.SendAsync(loginHttpRequest, TestContext.Current.CancellationToken);
 
             // Assert - LoginUser
             Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
 
-            var newLoginResponse = await newClient.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            var csrfToken1 = await newClient.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            var csrfTokenResponse1 = await csrfToken1.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse1);
+
+            var newLoginHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
             {
-                Email = email,
-                Password = password
-            }, TestContext.Current.CancellationToken);
+                Content = JsonContent.Create(new LoginUserRequest
+                {
+                    Email = email,
+                    Password = password
+                })
+            };
+            newLoginHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse1.Token);
+            var newLoginResponse = await newClient.SendAsync(newLoginHttpRequest, TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, newLoginResponse.StatusCode);
 
@@ -591,18 +750,16 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             Assert.Equal(HttpStatusCode.OK, userClaimsResponseFromNewClient.StatusCode);
 
             // Arrange - Forgot Password
-            var csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.OK, csrfToken.StatusCode);
-            var csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
-            Assert.NotNull(csrfTokenResponse);
-            Assert.False(string.IsNullOrWhiteSpace(csrfTokenResponse.Token));
-
             var forgotPasswordRequest = new ForgotPasswordRequest
             {
                 Email = email
             };
 
             // Act - Forgot Password
+            csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse);
+
             var forgotPasswordHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/forgot-password")
             {
                 Content = JsonContent.Create(forgotPasswordRequest)
@@ -658,6 +815,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task LogOut_ValidSession_LogsOutAndReturns200AndMeReturns401()
         {
             // Arrange - RegisterUser
+            var csrfTokenResponse = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfTokenResponse.StatusCode);
+            var csrfToken = await csrfTokenResponse.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfToken);
+            Assert.False(string.IsNullOrWhiteSpace(csrfToken.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
             var password = "Test@12345;";
 
@@ -670,7 +833,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             };
 
             // Act - RegisterUser
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfToken.Token);
+            var response = await client.SendAsync(registerHttpRequest, TestContext.Current.CancellationToken);
 
             // Assert - RegisterUser
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -692,21 +860,23 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
-            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            var loginHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
             {
-                Email = email,
-                Password = password
-            }, TestContext.Current.CancellationToken);
+                Content = JsonContent.Create(new LoginUserRequest
+                {
+                    Email = email,
+                    Password = password
+                })
+            };
+            loginHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfToken.Token);
+            var loginResponse = await client.SendAsync(loginHttpRequest, TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
 
             // Act - Logout
-            var csrfTokenResponse = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.OK, csrfTokenResponse.StatusCode);
-            var csrfToken = await csrfTokenResponse.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            csrfTokenResponse = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            csrfToken = await csrfTokenResponse.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
             Assert.NotNull(csrfToken);
-            Assert.False(string.IsNullOrWhiteSpace(csrfToken.Token));
-
             var logOutRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
             logOutRequest.Headers.Add("X-CSRF-TOKEN", csrfToken.Token);
             var logOutResponse = await client.SendAsync(logOutRequest, TestContext.Current.CancellationToken);
@@ -732,6 +902,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task LogOut_ValidSession_Returns400WithoutCsrfToken()
         {
             // Arrange - RegisterUser
+            var csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfToken.StatusCode);
+            var csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse);
+            Assert.False(string.IsNullOrWhiteSpace(csrfTokenResponse.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
             var password = "Test@12345;";
 
@@ -744,7 +920,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             };
 
             // Act - RegisterUser
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var response = await client.SendAsync(registerHttpRequest, TestContext.Current.CancellationToken);
 
             // Assert - RegisterUser
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -766,11 +947,16 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             Assert.Equal(HttpStatusCode.OK, confirmEmailResponse.StatusCode);
 
             // Arrange - LoginUser
-            var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new LoginUserRequest
+            var loginHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
             {
-                Email = email,
-                Password = password
-            }, TestContext.Current.CancellationToken);
+                Content = JsonContent.Create(new LoginUserRequest
+                {
+                    Email = email,
+                    Password = password
+                })
+            };
+            loginHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var loginResponse = await client.SendAsync(loginHttpRequest, TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
 

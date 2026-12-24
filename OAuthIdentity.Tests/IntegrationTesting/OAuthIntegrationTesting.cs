@@ -106,6 +106,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task ExternalCallBack_AlreadyExistingEmail_ReturnsConflict()
         {
             // Arrange - RegisterUser
+            var csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfToken.StatusCode);
+            var csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse);
+            Assert.False(string.IsNullOrWhiteSpace(csrfTokenResponse.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
             var sub = $"google-sub-{Guid.NewGuid():N}";
             var password = "Test@12345;";
@@ -119,7 +125,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             };
 
             // Act - RegisterUser
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerHttpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerHttpRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var response = await client.SendAsync(registerHttpRequest, TestContext.Current.CancellationToken);
 
             // Assert - RegisterUser
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);

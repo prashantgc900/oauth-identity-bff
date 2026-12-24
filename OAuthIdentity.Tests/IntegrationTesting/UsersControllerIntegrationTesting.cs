@@ -150,6 +150,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task AddRoleToUser_AuthorizedRoleAddingInvalidRole_Returns404()
         {
             // Arrange - Register User
+            var csrfToken = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfToken.StatusCode);
+            var csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse);
+            Assert.False(string.IsNullOrWhiteSpace(csrfTokenResponse.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
 
             var request = new RegisterUserRequest
@@ -161,7 +167,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             };
 
             // Act - Register User
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerRequest.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
+            var response = await client.SendAsync(registerRequest, TestContext.Current.CancellationToken);
 
             // Assert - Register User
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -188,17 +199,15 @@ namespace OAuthIdentity.Tests.IntegrationTesting
                 Roles = ["InvalidRole"]
             };
 
-            var csrfTokenResponse = await authenticatedClient.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.OK, csrfTokenResponse.StatusCode);
-            var csrfToken = await csrfTokenResponse.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
-            Assert.NotNull(csrfToken);
-            Assert.False(string.IsNullOrWhiteSpace(csrfToken.Token));
+            csrfToken = await authenticatedClient.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            csrfTokenResponse = await csrfToken.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfTokenResponse);
 
             var addRoleMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/users/{userId}/roles")
             {
                 Content = JsonContent.Create(addRoleRequest)
             };
-            addRoleMessage.Headers.Add("X-CSRF-TOKEN", csrfToken.Token);
+            addRoleMessage.Headers.Add("X-CSRF-TOKEN", csrfTokenResponse.Token);
 
             // Act
             var addRoleResponse = await authenticatedClient.SendAsync(addRoleMessage, TestContext.Current.CancellationToken);
@@ -214,6 +223,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
         public async Task AddRoleToUser_AuthorizedRoleAddingValidRoleToValidUser_Returns200()
         {
             // Arrange - Register User
+            var csrfTokenResponse = await client.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfTokenResponse.StatusCode);
+            var csrfToken = await csrfTokenResponse.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(csrfToken);
+            Assert.False(string.IsNullOrWhiteSpace(csrfToken.Token));
+
             var email = $"{Guid.NewGuid():N}@test.com";
 
             var request = new RegisterUserRequest
@@ -225,7 +240,12 @@ namespace OAuthIdentity.Tests.IntegrationTesting
             };
 
             // Act - Register User
-            var response = await client.PostAsJsonAsync("/api/auth/register", request, TestContext.Current.CancellationToken);
+            var registerRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+            {
+                Content = JsonContent.Create(request)
+            };
+            registerRequest.Headers.Add("X-CSRF-TOKEN", csrfToken.Token);
+            var response = await client.SendAsync(registerRequest, TestContext.Current.CancellationToken);
 
             // Assert - Register User
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -252,11 +272,9 @@ namespace OAuthIdentity.Tests.IntegrationTesting
                 Roles = ["Manager"]
             };
 
-            var csrfTokenResponse = await authenticatedClient.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.OK, csrfTokenResponse.StatusCode);
-            var csrfToken = await csrfTokenResponse.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
+            csrfTokenResponse = await authenticatedClient.GetAsync("/api/auth/csrf-token", TestContext.Current.CancellationToken);
+            csrfToken = await csrfTokenResponse.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
             Assert.NotNull(csrfToken);
-            Assert.False(string.IsNullOrWhiteSpace(csrfToken.Token));
 
             var addRoleMessage = new HttpRequestMessage(HttpMethod.Post, $"/api/users/{userId}/roles")
             {

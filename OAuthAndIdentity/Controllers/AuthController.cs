@@ -87,6 +87,7 @@ namespace OAuthAndIdentity.Controllers
         [AllowAnonymous]
         [HttpPost("register")]
         [EnableRateLimiting("fixed")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> RegisterUser([FromBody] RegisterUserRequest registerUserRequest)
         {
             await authService.RegisterUser(registerUserRequest, HttpContext.RequestAborted);
@@ -111,6 +112,7 @@ namespace OAuthAndIdentity.Controllers
         [AllowAnonymous]
         [HttpPost("login")]
         [EnableRateLimiting("fixed")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> LoginUser([FromBody] LoginUserRequest loginUserRequest)
         {
             await authService.LoginUser(loginUserRequest, HttpContext.RequestAborted);
